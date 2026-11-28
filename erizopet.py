@@ -79,7 +79,11 @@ def home_admin():
 
 @erizopetApp.route('/home_user', methods=['GET', 'POST'])
 def home_user():
-      return render_template('user.html')
+      selerizo = db.connection.cursor()
+      selerizo.execute("SELECT * FROM erizo")
+      p = selerizo.fetchall()
+      selerizo.close()
+      return render_template('home_user.html', erizo=e)
 
 
 @erizopetApp.route('/sUsuario', methods=['GET', 'POST'])
@@ -95,6 +99,9 @@ def sUsuario():
              flash('No tiene permisos para acceder a esta página')
              return redirect(url_for('home'))    
 
+
+
+ 
 @erizopetApp.route('/iUsuario',methods=['GET','POST'])
 @login_required
 def iUsuario():
