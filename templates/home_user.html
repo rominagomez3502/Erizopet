@@ -1,37 +1,42 @@
 {% extends "layout.html" %}
 {% block titulo %}Erizopet — Tienda Online de Erizos Pigmeo Africano{% endblock %}
 {% block contenido %}
-<div,container 
-<table class="table">
-  <thead>
-    <tr>
-      <th scope="col">#</th>
-      <th scope="col">First</th>
-      <th scope="col">Last</th>
-      <th scope="col">Handle</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th scope="row">1</th>
-      <td>Mark</td>
-      <td>Otto</td>
-      <td>@mdo</td>
-    </tr>
-    <tr>
-      <th scope="row">2</th>
-      <td>Jacob</td>
-      <td>Thornton</td>
-      <td>@fat</td>
-    </tr>
-    <tr>
-      <th scope="row">3</th>
-      <td>John</td>
-      <td>Doe</td>
-      <td>@social</td>
-    </tr>
-  </tbody>
-</table>
+
+<div class="container">
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+
+        {% for e in erizo %}
+
+        <div class="col">
+            <div class="card">
+
+                <img src="/static/img/{{ e[8] }}" class="card-img-top" alt="...">
+
+                <div class="card-body">
+
+                    <h5 class="card-title">{{ e[2] }}</h5>
+
+                    <p class="card-text">Color: {{ e[3] }}</p>
+
+                    <p class="card-text">Sexo: {{ e[4] }}</p>
+
+                    <p class="card-text">Nacimiento: {{ e[5] }}</p>
+
+                    <h3>Precio: ${{ "%.2f"|format(e[6]) }}</h3>
+
+                    <p class="card-text">Estado: {{ e[7] }}</p>
+
+                </div>
+
+            </div>
+        </div>
+
+        {% endfor %}
+
+    </div>
+</div>
+
+
 <main id="main">
   <!-- HERO -->
   <section class="hero" aria-label="Presentación de Erizopet">

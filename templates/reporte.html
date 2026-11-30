@@ -1,0 +1,34 @@
+<h1>ERIZOPET</h1>
+
+<h2>Reporte de Venta  de Erizos</h2>
+
+<p>Fecha: {{ fecha }}</p>
+
+<table border="1">
+    <tr>
+        <th>ID ERIZO</th>
+        <th>ID  Usuario</th>
+        <th>Nombre</th>
+        <th>Color</th>
+        <th>Sexo</th>
+        <th>fecha de nacimiento</th>
+        <th>precio</th>
+        <th>estado</th>
+        
+
+    </tr>
+
+    {% for erizo in erizo %}
+
+    <tr>
+        <td>{{ erizo[0] }}</td>
+        <td>{{ erizo[2] }}</td>
+        <td>{{ erizo[3] }}</td>
+        <td>{{ erizo[5] }}</td>
+        <td>{{ erizo[6] }}</td>
+    </tr>
+
+    {% endfor %}
+
+    <p>Total de registros: {{ total }}</p>
+</table>

@@ -5,10 +5,14 @@ from werkzeug.security import generate_password_hash
 from models.entities.User import User
 from models.ModelUser import ModelUser
 from flask_login import LoginManager, login_user, logout_user, login_required , current_user
+from flask_mail import Mail, Message
+#from weasyprint import HTML
+from flask import make_response
 
 erizopetApp = Flask(__name__)
 erizopetApp.config.from_object(config['development'])
 db = MySQL(erizopetApp)
+mail= Mail(erizopetApp)
 adminUsuarios = LoginManager(erizopetApp) 
 
 @adminUsuarios.user_loader 
@@ -27,8 +31,28 @@ def signup():
             clave = request.form['clave']
             claveCifrada = generate_password_hash(clave)
             regUsuario = db.connection.cursor()
+
             regUsuario.execute("INSERT INTO usuario (nombre, correo, clave) VALUES(%s,%s,%s)",(nombre, correo, claveCifrada))
+
             db.connection.commit()
+
+            msg = Message(
+            'Bienvenido Erizopet',
+            sender='lalaeriza@gmail.com',
+            recipients=[correo]
+            )
+
+            msg.body = f"""
+        Hola {nombre},
+
+        Tu cuenta ha sido registrada correctamente.
+
+        ¡Bienvenido a Erizopet!
+        Gracias por Registrarte a la mejor tienda de venta de todo tipo de erizos.
+        """
+
+            mail.send(msg)
+
             return render_template('home.html')
       else:
             return render_template('home.html')
@@ -75,13 +99,13 @@ def signout():
 
 @erizopetApp.route('/home_admin', methods =['GET', 'POST'])
 def home_admin():
-      return render_template('admin.html')
+      return render_template('home_admin.html')
 
 @erizopetApp.route('/home_user', methods=['GET', 'POST'])
 def home_user():
       selerizo = db.connection.cursor()
       selerizo.execute("SELECT * FROM erizo")
-      p = selerizo.fetchall()
+      e = selerizo.fetchall()
       selerizo.close()
       return render_template('home_user.html', erizo=e)
 
@@ -99,9 +123,6 @@ def sUsuario():
              flash('No tiene permisos para acceder a esta página')
              return redirect(url_for('home'))    
 
-
-
- 
 @erizopetApp.route('/iUsuario',methods=['GET','POST'])
 @login_required
 def iUsuario():
@@ -112,7 +133,7 @@ def iUsuario():
             claveCifrada = generate_password_hash(clave)
             perfil = request.form['perfil']
             regUsuario = db.connection.cursor()
-            regUsuario.execute("INSERT INTO usuario (nombre, correo, clave, perfil) VALUES (%s,%s,%s,%s)",(nombre, correo, claveCifrada))
+            regUsuario.execute("INSERT INTO usuario (nombre, correo, clave, perfil) VALUES (%s,%s,%s,%s)",(nombre, correo, claveCifrada,perfil))
             db.connection.commit()
             regUsuario.close()
             flash('Usuario Registrado Correctamente')
@@ -128,7 +149,9 @@ def uUsuario(id):
             correo = request.form['correo']
             perfil = request.form['perfil']
             actUsuario = db.connection.cursor ()
-            actUsuario.execute("UPDATE usuario SET nombre=%s, correo=%s, perfil=%s WHERE id=%s")
+            actUsuario.execute(
+                  "UPDATE usuario SET nombre=%s, correo=%s, perfil=%s WHERE id=%s",
+            (nombre, correo, perfil, id))
             db.connection.commit()
             actUsuario.close()
             flash("Usuario actualizado correctamente")
@@ -141,13 +164,153 @@ def uUsuario(id):
 def dUsuario(id):
       if request.method == 'POST' and current_user.perfil == 'A':
            delUsuario = db.connection.cursor()
-           delUsuario.execute("DELETE FROM usuario WHERE id=%s",(id))
+           delUsuario.execute("DELETE FROM usuario WHERE id=%s",(id,))
            db.connection.commit()
            delUsuario.close()
            flash("Usuario eliminado correctamente")
            return redirect(url_for('sUsuario'))
       else:
            return redirect(url_for('home'))
+
+@erizopetApp.route('/sErizo', methods=['GET', 'POST'])
+@login_required
+def sErizo():
+        if current_user.perfil =='A':
+            selectErizo = db.connection.cursor()
+            selectErizo.execute("SELECT * FROM erizo")
+            e = selectErizo.fetchall()
+            selectErizo.close()
+            return render_template('erizo.html', erizo=e)
+        else:
+            flash('NO tiene permisos para acceder a esta página')
+            return redirect(url_for('home'))
+        
+@erizopetApp.route('/newErizo', methods=['GET', 'POST'])
+@login_required
+def newErizo():
+
+    if current_user.perfil == 'A':
+
+        if request.method == 'POST':
+
+            id_usuario = request.form['id_usuario']
+            nombre = request.form['nombre']
+            color = request.form['color']
+            sexo = request.form['sexo']
+            fecha_nacimiento = request.form['fecha_nacimiento']
+            precio = request.form['precio']
+            estado = request.form['estado']
+            imagen = request.form['imagen']
+
+            nuevoErizo = db.connection.cursor()
+
+            nuevoErizo.execute(
+                """
+                INSERT INTO erizo
+                (id_usuario, nombre, color, sexo, fecha_nacimiento, precio, estado, imagen)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    id_usuario,
+                    nombre,
+                    color,
+                    sexo,
+                    fecha_nacimiento,
+                    precio,
+                    estado,
+                    imagen
+                )
+            )
+
+            db.connection.commit()
+            nuevoErizo.close()
+
+            flash('Se agregó con éxito el nuevo erizo')
+            return redirect(url_for('sErizo'))
+
+        return render_template('erizo.html')
+
+    else:
+        flash('No tiene permisos para acceder a esta página')
+        return redirect(url_for('home'))
+        
+@erizopetApp.route('/actErizo/<int:id>',methods=['GET' , 'POST'])
+@login_required
+def actErizo(id):
+
+    if request.method == 'POST' and current_user.perfil == 'A':
+
+      id_usuario = request.form['id_usuario']
+      nombre = request.form['nombre']
+      color = request.form['color']
+      sexo = request.form['sexo'] 
+      fecha_nacimiento= request.form['fecha_nacimiento'] 
+      precio = request.form['precio'] 
+      estado = request.form['estado'] 
+      imagen = request.form['imagen'] 
+        
+      actErizo = db.connection.cursor()
+
+      actErizo.execute(
+            "UPDATE erizo SET id_usuario=%s, nombre=%s, color=%s, sexo=%s, fecha_nacimiento=%s, precio=%s, estado=%s, imagen=%s WHERE id_erizo=%s",
+            (id_usuario,nombre, color , sexo, fecha_nacimiento, precio, estado, imagen, id))
+
+      db.connection.commit()
+
+      actErizo.close()
+
+      flash("Se ha actualizado el Eriz@")
+
+      return redirect(url_for('sErizo'))
+
+    else:
+
+        return redirect(url_for('home'))
+
+@erizopetApp.route('/elErizo/<int:id>',methods=['GET' , 'POST'])
+@login_required
+def elErizo(id):
+
+    if request.method == 'POST' and current_user.perfil == 'A':
+
+        elErizo = db.connection.cursor()
+
+        elErizo.execute(
+            "DELETE FROM erizo WHERE id_erizo=%s",
+            (id,)
+        )
+
+        db.connection.commit()
+
+        elErizo.close()
+
+        flash("El Erizo se ha eliminado correctamente")
+
+        return redirect(url_for('sErizo'))
+
+    else:
+
+        return redirect(url_for('home'))
+    
+@erizopetApp.route('/reporte')
+@login_required
+def reporte():
+
+    if current_user.perfil == 'A':
+      cursor = db.connection.cursor()
+      cursor.execute("SELECT * FROM erizo")
+      erizo = cursor.fetchall()
+      total = len(erizo)
+      return render_template(
+            'reporte.html',
+            erizo=erizo,
+            total=total
+        )
+
+    else:
+
+        return redirect(url_for('home'))
+
 
 
       
