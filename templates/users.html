@@ -1,59 +1,141 @@
 {% extends "layout.html" %}
-{% block titulo %}Erizopet — Tienda Online de Erizos Pigmeo Africano{% endblock %}
-{% block contenido %} 
-<div class="container">
- <table class="table">
-  <thead>
-    <tr>
-      <th scope="col">id</th>
-      <th scope="col">nombre</th>
-      <th scope="col">correo</th>
-      <th scope="col">contraseña</th>
-      <th scope="col">perfil</th>
-      <th scope="col" colspan="2">
-        <!-- Button insert modal -->
-<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#exampleModal">
- <i class="fa-solid fa-user-plus fa-bounce"></i> 
-</button>
-</th>
-    </tr>
-    
-<!-- Modal insert -->
-<div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+{% block titulo %}Erizopet — Usuarios{% endblock %}
+{% block contenido %}
+
+<div class="container my-4">
+
+  <table class="table table-hover align-middle">
+    <thead>
+      <tr>
+        <th scope="col">id</th>
+        <th scope="col">nombre</th>
+        <th scope="col">correo</th>
+        <th scope="col">contraseña</th>
+        <th scope="col">perfil</th>
+        <th scope="col" class="text-end">
+
+          <!-- Botón AGREGAR -->
+          <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAgregarUsuario" title="Agregar usuario">
+            <i class="fa-solid fa-user-plus"></i>
+          </button>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in usuarios %}
+      <tr>
+        <th scope="row">{{ u[0] }}</th>
+        <td>{{ u[1] }}</td>
+        <td>{{ u[2] }}</td>
+        <td>{{ u[3] | truncate(20) }}</td>
+        <td>{{ u[4] }}</td>
+        <td class="text-end">
+          <!-- Botón EDITAR -->
+          <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#modalEditarUsuario{{ u[0] }}" title="Editar">
+            <i class="fa-solid fa-pen-to-square"></i>
+          </button>
+          <!-- Botón ELIMINAR -->
+          <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalEliminarUsuario{{ u[0] }}" title="Eliminar">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+
+
+<!-- Modal AGREGAR -->
+<div class="modal fade" id="modalAgregarUsuario" tabindex="-1" aria-labelledby="tituloAgregarUsuario" aria-hidden="true">
   <div class="modal-dialog">
-    <div class="modal-content">
+    <form class="modal-content" action="{{ url_for('iUsuario') }}" method="POST">
       <div class="modal-header">
-        <h1 class="modal-title fs-5" id="exampleModalLabel">Modal title</h1>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <h1 class="modal-title fs-5" id="tituloAgregarUsuario">Agregar usuario</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body">
-        ...
+        <div class="mb-3">
+          <label class="form-label">Nombre</label>
+          <input type="text" name="nombre" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Correo</label>
+          <input type="email" name="correo" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Contraseña</label>
+          <input type="password" name="clave" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Perfil</label>
+          <select name="perfil" class="form-select" required>
+            <option value="A">A — Administrador</option>
+            <option value="U">U - Usuario</option>
+          </select>
+        </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-        <button type="button" class="btn btn-primary">Save changes</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
       </div>
-    </div>
+    </form>
   </div>
 </div>
-  </thead>
-  <tbody>
-    {% for u in usuarios %}
-    <tr>
-      <th scope="row">{{ u[0]}}</th>
-      <td>{{ u[1]}}</td>
-      <td>{{ u[2]}}</td>
-      <td>{{ u[3] | truncate(20)}}</td>
-      <td>{{ u[4]}}</td>
-      <td>boton editar</td>
-      <td>boton eliminar</td>
-    </tr>
-    {% endfor %}
-    
-  </tbody>
-</table> 
+
+{% for u in usuarios %}
+
+<div class="modal fade" id="modalEditarUsuario{{ u[0] }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" action="{{ url_for('uUsuario', id=u[0]) }}" method="POST">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5">Editar usuario #{{ u[0] }}</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Nombre</label>
+          <input type="text" name="nombre" class="form-control" value="{{ u[1] }}" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Correo</label>
+          <input type="email" name="correo" class="form-control" value="{{ u[2] }}" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Perfil</label>
+          <select name="perfil" class="form-select" required>
+            <option value="A" {% if u[4] == 'A' %}selected{% endif %}>A — Administrador</option>
+            <option value="C" {% if u[4] == 'C' %}selected{% endif %}>U -Usuario</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-warning">Actualizar</button>
+      </div>
+    </form>
+  </div>
 </div>
 
-
+<!-- Modal ELIMINAR -->
+<div class="modal fade" id="modalEliminarUsuario{{ u[0] }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" action="{{ url_for('dUsuario', id=u[0]) }}" method="POST">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5">Eliminar usuario</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        ¿Seguro que deseas eliminar a <strong>{{ u[1] }}</strong> ({{ u[2] }})? Esta acción no se puede deshacer.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
 
 {% endblock %}

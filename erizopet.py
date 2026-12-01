@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, flash, url_for
+from flask import Flask, render_template, request, redirect, flash, url_for, make_response
 from flask_mysqldb import MySQL
 from config import config 
 from werkzeug.security import generate_password_hash
@@ -6,8 +6,11 @@ from models.entities.User import User
 from models.ModelUser import ModelUser
 from flask_login import LoginManager, login_user, logout_user, login_required , current_user
 from flask_mail import Mail, Message
-#from weasyprint import HTML
-from flask import make_response
+from xhtml2pdf import pisa
+from io import BytesIO
+from datetime import datetime
+
+
 
 erizopetApp = Flask(__name__)
 erizopetApp.config.from_object(config['development'])
@@ -38,19 +41,24 @@ def signup():
 
             msg = Message(
             'Bienvenido Erizopet',
-            sender='lalaeriza@gmail.com',
+            sender='romina.gomez3502@alumnos.udg.mx',
             recipients=[correo]
             )
 
             msg.body = f"""
         Hola {nombre},
 
-        Tu cuenta ha sido registrada correctamente.
+        Gracias por registrarte en Erizopet.
 
-        ¡Bienvenido a Erizopet!
-        Gracias por Registrarte a la mejor tienda de venta de todo tipo de erizos.
+        Tu cuenta ha sido creada correctamente y ya puedes acceder a nuestra plataforma.
+
+        ¡Te damos la bienvenida a la mejor tienda especializada en erizos!
+
+        Saludos,
+        Equipo Erizopet
         """
-
+            
+            
             mail.send(msg)
 
             return render_template('home.html')
@@ -297,22 +305,64 @@ def elErizo(id):
 def reporte():
 
     if current_user.perfil == 'A':
-      cursor = db.connection.cursor()
-      cursor.execute("SELECT * FROM erizo")
-      erizo = cursor.fetchall()
-      total = len(erizo)
-      return render_template(
+
+        cursor = db.connection.cursor()
+        cursor.execute("SELECT * FROM erizo")
+
+        erizo = cursor.fetchall()
+        total = len(erizo)
+
+        fecha = datetime.now().strftime("%d/%m/%Y")
+
+        return render_template(
             'reporte.html',
             erizo=erizo,
-            total=total
+            total=total,
+            fecha=fecha
         )
 
-    else:
-
-        return redirect(url_for('home'))
+    return redirect(url_for('home'))
 
 
+@erizopetApp.route('/reporte/pdf')
+@login_required
+def reporte_pdf():
 
+    if current_user.perfil == 'A':
+
+        cursor = db.connection.cursor()
+        cursor.execute("SELECT * FROM erizo")
+
+        erizo = cursor.fetchall()
+        total = len(erizo)
+
+        fecha = datetime.now().strftime("%d/%m/%Y")
+
+        html = render_template(
+            'reporte.html',
+            erizo=erizo,
+            total=total,
+            fecha=fecha
+        )
+
+        pdf = BytesIO()
+
+        pisa.CreatePDF(
+            html,
+            dest=pdf
+        )
+
+        response = make_response(pdf.getvalue())
+
+        response.headers['Content-Type'] = 'application/pdf'
+
+        response.headers['Content-Disposition'] = (
+            'attachment; filename=reporte_erizos.pdf'
+        )
+
+        return response
+
+    return redirect(url_for('home'))
       
 
 
